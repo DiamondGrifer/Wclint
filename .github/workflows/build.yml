@@ -1,0 +1,43 @@
+name: Build APK from ZIP
+
+on:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Распаковываем архив (имя точно как у вас)
+      - name: Extract source code
+        run: |
+          unzip -o WClient-WClientv35.0.zip -d extracted
+          # Если внутри архива есть папка (например, WClient-WClientv35.0), перемещаем всё в корень
+          if [ -d extracted/*/ ]; then
+            mv extracted/*/* ./
+          else
+            mv extracted/* ./
+          fi
+          rm -rf extracted
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Build Debug APK
+        run: ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: wclient-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
